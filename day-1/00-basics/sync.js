@@ -18,7 +18,7 @@ function calledback(result) {
     console.log(result);
 }
 
-doSomething(calledback);
+doSomething((res)=>console.log(res ));
     
 
 console.log('Done!');
