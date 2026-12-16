@@ -1,0 +1,15 @@
+{
+  "name": "@nice-training/02-express-basics",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Topic 2: Building modular REST APIs with Node.js and Express.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/express-basics.test.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0"
+  }
+}

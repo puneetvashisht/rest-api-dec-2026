@@ -1,0 +1,10 @@
+{
+  "name": "@nice-training/04-postman-testing",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Topic 4: Postman collection, environments, pm.test assertions, and Newman CLI",
+  "scripts": {
+    "test": "node --test test/postman-collection.test.js",
+    "newman": "npx newman run postman/nice-orders-api.postman_collection.json -e postman/local-dev.postman_environment.json"
+  }
+}
