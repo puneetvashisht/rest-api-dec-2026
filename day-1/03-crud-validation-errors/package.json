@@ -1,0 +1,16 @@
+{
+  "name": "@nice-training/03-crud-validation-errors",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Topic 3: Async CRUD, Zod validation, and centralized Express error handling",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/crud-errors.test.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0",
+    "zod": "^3.24.2"
+  }
+}

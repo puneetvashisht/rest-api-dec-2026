@@ -1,0 +1,15 @@
+{
+  "name": "@nice-training/day1-crm-exercise-starter",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mock CRM API Exercise Starter (Customers & Support Cases)",
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0",
+    "zod": "^3.24.2"
+  }
+}
