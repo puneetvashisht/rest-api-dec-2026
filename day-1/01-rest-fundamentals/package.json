@@ -1,0 +1,10 @@
+{
+  "name": "@nice-training/01-rest-fundamentals",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Topic 1: Raw Node.js HTTP REST API fundamentals (no Express)",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/fundamentals.test.js"
+  }
+}
