@@ -1,0 +1,13 @@
+{
+  "name": "@nice-training/day1-00-js-async",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Day 1 Step 1: JavaScript single-threaded event loop, callbacks, promises, and async/await",
+  "scripts": {
+    "demo:01": "node 01-single-threaded-event-loop.js",
+    "demo:02": "node 02-callbacks-and-hell.js",
+    "demo:03": "node 03-promises-and-chaining.js",
+    "demo:04": "node 04-async-await-and-errors.js",
+    "test": "node --test test/async-fundamentals.test.js"
+  }
+}
