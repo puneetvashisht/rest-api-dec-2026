@@ -1,0 +1,20 @@
+{
+  "name": "@nice-training/day2-06-webhooks-events",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Day 2 Topic 6: Express webhooks, HMAC-SHA256 verification, replay protection, idempotency, and async queues",
+  "scripts": {
+    "start": "node src/server.js",
+    "send:valid": "node scripts/send-webhook.js --mode=valid",
+    "send:tampered": "node scripts/send-webhook.js --mode=tampered",
+    "send:expired": "node scripts/send-webhook.js --mode=expired",
+    "send:duplicate": "node scripts/send-webhook.js --mode=duplicate",
+    "test": "node --test test/webhooks.test.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0",
+    "zod": "^3.24.2"
+  }
+}
