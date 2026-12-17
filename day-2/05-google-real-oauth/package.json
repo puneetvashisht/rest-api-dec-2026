@@ -1,0 +1,16 @@
+{
+  "name": "@nice-training/day2-05-google-real-oauth",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Real Google OAuth 2.0 + OIDC + PKCE authentication showcase in Express",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "test": "node --test test/google-oauth.test.js"
+  },
+  "dependencies": {
+    "cookie-parser": "^1.4.7",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2"
+  }
+}
