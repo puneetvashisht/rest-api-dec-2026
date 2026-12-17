@@ -1,0 +1,25 @@
+<html>
+    head>
+        <title>Fetch Orders with Bearer Token</title>
+    </head>
+    <body>
+        <h1>Fetch Orders with Bearer Token</h1>
+        <button id="fetchOrdersBtn">Fetch Orders</button>
+        <pre id="ordersOutput"></pre>
+        <script>
+            document.getElementById('fetchOrdersBtn').addEventListener('click', async () => {
+                const token = localStorage.getItem('jwt-token');
+                // const token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c3JfYWxpY2UiLCJlbWFpbCI6ImFsaWNlQGV4YW1wbGUuY29tIiwibmFtZSI6IkFsaWNlIiwicm9sZSI6ImN1c3RvbWVyIiwiaWF0IjoxNzk3NDg5NzI4LCJleHAiOjE3OTc0OTA2MjgsImlzcyI6Im5pY2Utb3JkZXJzLWFwaSIsImp0aSI6ImMxOTVhYThjLTFlMTUtNDAyMC1hMjQyLTU4MDgxMTQ2MzIyMiJ9.-mtMhm98DQmzHtYVsDvDCHL8wHQp90Y2TRVoRt1caQ4'; 
+                const response = await fetch('http://localhost:3013/api/v1/orders', {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                const orders = await response.json();
+                document.getElementById('ordersOutput').textContent = JSON.stringify(orders, null, 2);
+            });
+        </script>
+    </body>
+</html>
