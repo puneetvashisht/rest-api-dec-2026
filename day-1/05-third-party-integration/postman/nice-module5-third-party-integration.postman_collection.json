@@ -1,0 +1,445 @@
+{
+  "info": {
+    "_postman_id": "m5a1b2c3-9999-4000-8000-123456789005",
+    "name": "NICE Day 1 Module 5 - Third-Party API Integration",
+    "description": "Postman collection for testing Module 5 (Port 3005) + Mock Providers (Port 4005): Native Fetch FX enrichment + graceful fallback, Axios + axios-retry flaky 503 recovery, 402 payment declined, 504 gateway timeout, and 502 bad gateway.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "payOrderId", "value": "123" },
+    { "key": "flakyOrderId", "value": "124" }
+  ],
+  "item": [
+    {
+      "name": "01 - Health Checks (API & Mock Providers)",
+      "item": [
+        {
+          "name": "GET Orders Integration API Health (3005)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Orders Integration API is healthy (200)', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().data.healthy).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"]
+            }
+          }
+        },
+        {
+          "name": "GET Mock Providers Health (4005)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mock External Providers server is healthy (200)', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().status).to.eql('ok');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{mockProviderUrl}}/health",
+              "host": ["{{mockProviderUrl}}"],
+              "path": ["health"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Native Fetch: FX Currency Enrichment & Graceful Fallback",
+      "item": [
+        {
+          "name": "GET Order 123 in EUR (Fetch Happy Path)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Converts USD $240 to EUR via FX service', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.displayPricing.currency).to.eql('EUR');",
+                  "  pm.expect(data.displayPricing.convertedTotal).to.eql(220.8);",
+                  "  pm.expect(data.displayPricing.fxFallback).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/orders/123?currency=EUR",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders", "123"],
+              "query": [{ "key": "currency", "value": "EUR" }]
+            }
+          }
+        },
+        {
+          "name": "GET Order 123 with Slow FX (AbortSignal.timeout -> USD Fallback)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Degrades gracefully to USD when FX API exceeds 800ms timeout', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const pricing = pm.response.json().data.displayPricing;",
+                  "  pm.expect(pricing.fxFallback).to.eql(true);",
+                  "  pm.expect(pricing.currency).to.eql('USD');",
+                  "  pm.expect(pricing.fallbackReason).to.include('timed out');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/orders/123?currency=EUR&fxDelayMs=1200",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders", "123"],
+              "query": [
+                { "key": "currency", "value": "EUR" },
+                { "key": "fxDelayMs", "value": "1200" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET Order 123 with FX 503 Error (!res.ok -> USD Fallback)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Handles Fetch !res.ok (503) and falls back to USD', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const pricing = pm.response.json().data.displayPricing;",
+                  "  pm.expect(pricing.fxFallback).to.eql(true);",
+                  "  pm.expect(pricing.currency).to.eql('USD');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/orders/123?currency=EUR&fxError=true",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders", "123"],
+              "query": [
+                { "key": "currency", "value": "EUR" },
+                { "key": "fxError", "value": "true" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Axios + axios-retry: Payment Checkout & Failure Modes",
+      "item": [
+        {
+          "name": "POST Create Fresh Order for Happy-Path Checkout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Created fresh order and saved payOrderId', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.collectionVariables.set('payOrderId', pm.response.json().data.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"Postman Checkout User\",\n  \"items\": [\n    { \"itemId\": \"kbd-1\", \"name\": \"Wireless Keyboard\", \"quantity\": 2, \"unitPrice\": 100 }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders"]
+            }
+          }
+        },
+        {
+          "name": "POST Checkout Happy Path (200 PAID + CAPTURED)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('idemKey', 'pm-ok-' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Captures payment via Axios and marks order PAID', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.status).to.eql('PAID');",
+                  "  pm.expect(data.payment.status).to.eql('CAPTURED');",
+                  "  pm.expect(data.payment.amountCharged).to.eql(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{idemKey}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paymentMethodToken\": \"tok_visa_4242\",\n  \"simulateMode\": \"ok\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{payOrderId}}/checkout",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders", "{{payOrderId}}", "checkout"]
+            }
+          }
+        },
+        {
+          "name": "POST Checkout Already-Paid Order (409 Conflict)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Prevents double checkout with 409 CONFLICT', function () {",
+                  "  pm.response.to.have.status(409);",
+                  "  pm.expect(pm.response.json().error.code).to.eql('CONFLICT');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paymentMethodToken\": \"tok_visa_4242\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{payOrderId}}/checkout",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders", "{{payOrderId}}", "checkout"]
+            }
+          }
+        },
+        {
+          "name": "POST Create Fresh Order for Flaky 503 Retry Test",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Created order and saved flakyOrderId', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.collectionVariables.set('flakyOrderId', pm.response.json().data.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"Retry Demo User\",\n  \"items\": [\n    { \"itemId\": \"hub-1\", \"name\": \"Thunderbolt Hub\", \"quantity\": 1, \"unitPrice\": 150 }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders"]
+            }
+          }
+        },
+        {
+          "name": "POST Checkout Flaky 503 (axios-retry Recovers on 3rd Attempt!)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('flakyIdemKey', 'pm-flaky-' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('axios-retry recovered from two 503s and captured payment', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.status).to.eql('PAID');",
+                  "  pm.expect(data.payment.status).to.eql('CAPTURED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{flakyIdemKey}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paymentMethodToken\": \"tok_visa_4242\",\n  \"simulateMode\": \"flaky_503\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{flakyOrderId}}/checkout",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders", "{{flakyOrderId}}", "checkout"]
+            }
+          }
+        },
+        {
+          "name": "POST Checkout Card Declined (402 - Not Retried)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Maps 402 decline cleanly without retrying', function () {",
+                  "  pm.response.to.have.status(402);",
+                  "  pm.expect(pm.response.json().error.code).to.eql('PAYMENT_DECLINED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paymentMethodToken\": \"tok_declined\",\n  \"simulateMode\": \"declined\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders/124/checkout",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders", "124", "checkout"]
+            }
+          }
+        },
+        {
+          "name": "POST Checkout Slow Gateway (504 Gateway Timeout)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Aborts slow upstream after 1500ms and returns 504', function () {",
+                  "  pm.response.to.have.status(504);",
+                  "  pm.expect(pm.response.json().error.code).to.eql('GATEWAY_TIMEOUT');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paymentMethodToken\": \"tok_visa_4242\",\n  \"simulateMode\": \"slow\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders/124/checkout",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders", "124", "checkout"]
+            }
+          }
+        },
+        {
+          "name": "POST Checkout Gateway Outage 500 (502 Bad Gateway)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Maps upstream 500 outage to 502 BAD_GATEWAY', function () {",
+                  "  pm.response.to.have.status(502);",
+                  "  pm.expect(pm.response.json().error.code).to.eql('BAD_GATEWAY');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paymentMethodToken\": \"tok_visa_4242\",\n  \"simulateMode\": \"down\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders/124/checkout",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders", "124", "checkout"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
