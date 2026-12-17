@@ -1,0 +1,17 @@
+{
+  "name": "@nice-training/day2-04-oauth2-framework",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Day 2 Topic 4: OAuth 2.0 Roles, Scopes, Authorization Code + PKCE, and Client Credentials Flow",
+  "scripts": {
+    "start": "node src/server.js",
+    "demo:pkce": "node scripts/demo-pkce-flow.js",
+    "test": "node --test test/oauth2-framework.test.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2"
+  }
+}

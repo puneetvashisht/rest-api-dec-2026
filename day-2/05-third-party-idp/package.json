@@ -1,0 +1,17 @@
+{
+  "name": "@nice-training/day2-05-third-party-idp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Day 2 Topic 5: Google and GitHub OAuth 2.0 / OIDC identity provider integration",
+  "scripts": {
+    "start": "node src/server.js",
+    "start:idp": "node mock-idp/server.js",
+    "test": "node --test test/idp-integration.test.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2"
+  }
+}
