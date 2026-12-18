@@ -1,0 +1,10 @@
+{
+  "name": "@nice-training/day3-02-n8n-fundamentals",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Day 3 Topic 2: n8n workflow architecture, triggers, nodes, expressions, and JSON item pipelines",
+  "scripts": {
+    "demo": "node scripts/simulate-n8n-items.js",
+    "test": "node --test test/n8n-workflows.test.js"
+  }
+}

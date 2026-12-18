@@ -1,0 +1,34 @@
+{
+  "name": "Day 3 - 02 Scheduled Order Digest",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "minutes", "minutesInterval": 15 }]
+        }
+      },
+      "id": "schedule-trigger-1",
+      "name": "Every 15 Minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const runAt = new Date().toISOString();\nreturn [\n  {\n    json: {\n      digestId: `digest_${Date.now()}`,\n      generatedAt: runAt,\n      environment: 'training-demo',\n      note: 'Automated scheduled workflow execution triggered without manual clicks'\n    }\n  }\n];"
+      },
+      "id": "code-digest",
+      "name": "Build Digest Metadata",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 300]
+    }
+  ],
+  "connections": {
+    "Every 15 Minutes": {
+      "main": [[{ "node": "Build Digest Metadata", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

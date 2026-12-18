@@ -1,0 +1,16 @@
+{
+  "name": "@nice-training/day3-03-n8n-rest-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Day 3 Topic 3: Integrating REST APIs in n8n (GET/POST/PUT/DELETE, API Keys, OAuth 2.0, Error Handling)",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/n8n-rest-api.test.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2"
+  }
+}

@@ -1,0 +1,151 @@
+{
+  "name": "Day 3 - 03 Orders CRUD & Error Handling via HTTP Request",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-crud",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [180, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "http://host.docker.internal:3023/api/v1/orders",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [{ "name": "status", "value": "PENDING" }]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "X-API-Key", "value": "nice_n8n_demo_key_123" }]
+        },
+        "options": {}
+      },
+      "id": "http-get-orders",
+      "name": "GET Pending Orders",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [420, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:3023/api/v1/orders",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "X-API-Key", "value": "nice_n8n_demo_key_123" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"customerName\": \"n8n Automation User\",\n  \"totalAmount\": 199,\n  \"status\": \"PENDING\"\n}",
+        "options": {}
+      },
+      "id": "http-post-order",
+      "name": "POST Create Order",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [660, 300]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=http://host.docker.internal:3023/api/v1/orders/{{ $json.data.id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "X-API-Key", "value": "nice_n8n_demo_key_123" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"customerName\": \"{{ $json.data.customerName }}\",\n  \"status\": \"CONFIRMED\",\n  \"totalAmount\": 215\n}",
+        "options": {}
+      },
+      "id": "http-put-order",
+      "name": "PUT Confirm Order",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [900, 300]
+    },
+    {
+      "parameters": {
+        "method": "DELETE",
+        "url": "=http://host.docker.internal:3023/api/v1/orders/{{ $json.data.id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "X-API-Key", "value": "nice_n8n_demo_key_123" }]
+        },
+        "options": {}
+      },
+      "id": "http-delete-order",
+      "name": "DELETE Order",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1140, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "http://host.docker.internal:3023/api/v1/orders/999999",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "X-API-Key", "value": "nice_n8n_demo_key_123" }]
+        },
+        "options": {}
+      },
+      "id": "http-get-missing",
+      "name": "GET Missing Order (Triggers Error Output)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1380, 300],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "err-handled", "name": "handledGracefully", "value": true, "type": "boolean" },
+            { "id": "err-msg", "name": "errorDetails", "value": "={{ $json.error?.message || 'API returned 404 Not Found' }}", "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-error-handler",
+      "name": "Handle API Error Branch",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1620, 420]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [[{ "node": "GET Pending Orders", "type": "main", "index": 0 }]]
+    },
+    "GET Pending Orders": {
+      "main": [[{ "node": "POST Create Order", "type": "main", "index": 0 }]]
+    },
+    "POST Create Order": {
+      "main": [[{ "node": "PUT Confirm Order", "type": "main", "index": 0 }]]
+    },
+    "PUT Confirm Order": {
+      "main": [[{ "node": "DELETE Order", "type": "main", "index": 0 }]]
+    },
+    "DELETE Order": {
+      "main": [[{ "node": "GET Missing Order (Triggers Error Output)", "type": "main", "index": 0 }]]
+    },
+    "GET Missing Order (Triggers Error Output)": {
+      "main": [
+        [],
+        [{ "node": "Handle API Error Branch", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

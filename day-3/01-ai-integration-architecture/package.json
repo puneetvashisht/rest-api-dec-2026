@@ -1,0 +1,18 @@
+{
+  "name": "@nice-training/day3-01-ai-integration-architecture",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Day 3 Topic 1: AI-Powered Integration Architecture with OpenAI-compatible LLM APIs",
+  "scripts": {
+    "start": "node src/server.js",
+    "start:llm": "node mock-llm/server.js",
+    "demo:tools": "node scripts/tool-calling-demo.js",
+    "test": "node --test test/ai-architecture.test.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0",
+    "zod": "^3.24.2"
+  }
+}
