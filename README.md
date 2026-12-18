@@ -2,6 +2,11 @@
 
 ## Training Overview
 
+# Slides link
+   Day1.https://docs.google.com/presentation/d/1NLxYh9ZI4SiGaOQzPRG4gyxI-VR6YN0DW1X9RKXe2Dg/edit?usp=sharing
+   Day2.https://docs.google.com/presentation/d/17kH4YyPZ9OFoUoPlVd1HXvBwwfxsvGrCm7OLZtBbzSw/edit?usp=sharing
+   Day3.https://docs.google.com/presentation/d/1OhFtDLta191eaxL6vnviu9K9ZnRSA4l-HMkaByO-C-k/edit?usp=sharing
+
 | | |
 |---|---|
 | **Duration** | 3 full days |
