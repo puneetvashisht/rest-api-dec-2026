@@ -1,0 +1,109 @@
+{
+  "name": "Day 3 - 05 Order Event Webhook Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "order-events",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-trigger-orders",
+      "name": "Webhook: Order Events",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [180, 300],
+      "webhookId": "nice-order-events-hook"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict" },
+          "conditions": [
+            {
+              "id": "secret-match",
+              "leftValue": "={{ $json.headers['x-webhook-secret'] }}",
+              "rightValue": "whsec_n8n_demo_secret",
+              "operator": { "type": "string", "operation": "equals" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-valid-secret",
+      "name": "Verify Webhook Secret",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [420, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const event = $input.first().json.body;\nconst action = event.type === 'order.refund_requested'\n  ? 'ROUTE_TO_REFUND_DESK'\n  : 'SEND_ORDER_CONFIRMATION';\n\nreturn [{\n  json: {\n    eventId: event.id,\n    eventType: event.type,\n    action,\n    summary: `Processed ${event.type} for ${event.data?.customerName || 'customer'}`\n  }\n}];"
+      },
+      "id": "code-route-event",
+      "name": "Route Event Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [680, 220]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:3024/api/v1/notifications/audit",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "http-audit-callback",
+      "name": "POST Audit Callback to Express",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [940, 220]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"acknowledged\": true,\n  \"eventId\": \"{{ $('Route Event Payload').item.json.eventId }}\",\n  \"action\": \"{{ $('Route Event Payload').item.json.action }}\"\n}",
+        "options": { "responseCode": 200 }
+      },
+      "id": "respond-ok",
+      "name": "Respond 200 OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1180, 220]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"error\": \"Unauthorized webhook secret\"\n}",
+        "options": { "responseCode": 401 }
+      },
+      "id": "respond-401",
+      "name": "Respond 401 Unauthorized",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [680, 440]
+    }
+  ],
+  "connections": {
+    "Webhook: Order Events": {
+      "main": [[{ "node": "Verify Webhook Secret", "type": "main", "index": 0 }]]
+    },
+    "Verify Webhook Secret": {
+      "main": [
+        [{ "node": "Route Event Payload", "type": "main", "index": 0 }],
+        [{ "node": "Respond 401 Unauthorized", "type": "main", "index": 0 }]
+      ]
+    },
+    "Route Event Payload": {
+      "main": [[{ "node": "POST Audit Callback to Express", "type": "main", "index": 0 }]]
+    },
+    "POST Audit Callback to Express": {
+      "main": [[{ "node": "Respond 200 OK", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

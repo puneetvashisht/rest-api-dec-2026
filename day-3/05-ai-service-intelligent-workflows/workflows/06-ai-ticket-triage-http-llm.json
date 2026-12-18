@@ -1,0 +1,92 @@
+{
+  "name": "Day 3 - 06 AI Ticket Triage & Output Validation",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ai-ticket-triage",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-ai-triage",
+      "name": "Webhook: Support Ticket",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [180, 300],
+      "webhookId": "nice-ai-ticket-triage"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:4021/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Content-Type", "value": "application/json" },
+            { "name": "Authorization", "value": "Bearer demo-llm-key" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"gpt-4o-mini-demo\",\n  \"response_format\": { \"type\": \"json_object\" },\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"You are an order triage assistant. Return JSON with category, priority, sentiment, recommendedAction, customerReply.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"Order #{{ $json.body.orderId }} message: {{ $json.body.customerMessage }}\"\n    }\n  ]\n}",
+        "options": { "timeout": 4000 }
+      },
+      "id": "http-llm-call",
+      "name": "HTTP Request: LLM Chat Completion",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [440, 300],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json.choices?.[0]?.message?.content || '';\nconst cleaned = raw.replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```$/i, '').trim();\ntry {\n  const parsed = JSON.parse(cleaned);\n  const allowed = ['AUTO_APPROVE_REFUND', 'SEND_STATUS_UPDATE', 'ESCALATE_HUMAN'];\n  if (!allowed.includes(parsed.recommendedAction)) throw new Error('Invalid action');\n  return [{ json: { valid: true, ...parsed } }];\n} catch (err) {\n  return [{\n    json: {\n      valid: false,\n      category: 'GENERAL_INQUIRY',\n      priority: 'MEDIUM',\n      recommendedAction: 'ESCALATE_HUMAN',\n      customerReply: 'Escalated to a human agent due to AI validation fallback.',\n      validationError: err.message\n    }\n  }];\n}"
+      },
+      "id": "code-validate-llm",
+      "name": "Validate AI JSON Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [700, 220]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": { "responseCode": 200 }
+      },
+      "id": "respond-ai-ok",
+      "name": "Respond with Triage Decision",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [960, 220]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"valid\": false,\n  \"recommendedAction\": \"ESCALATE_HUMAN\",\n  \"reason\": \"LLM provider error or timeout fallback\"\n}",
+        "options": { "responseCode": 200 }
+      },
+      "id": "respond-ai-fallback",
+      "name": "Fallback on LLM Failure",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [700, 440]
+    }
+  ],
+  "connections": {
+    "Webhook: Support Ticket": {
+      "main": [[{ "node": "HTTP Request: LLM Chat Completion", "type": "main", "index": 0 }]]
+    },
+    "HTTP Request: LLM Chat Completion": {
+      "main": [
+        [{ "node": "Validate AI JSON Output", "type": "main", "index": 0 }],
+        [{ "node": "Fallback on LLM Failure", "type": "main", "index": 0 }]
+      ]
+    },
+    "Validate AI JSON Output": {
+      "main": [[{ "node": "Respond with Triage Decision", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

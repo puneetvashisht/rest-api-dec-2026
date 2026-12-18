@@ -1,0 +1,53 @@
+{
+  "name": "Day 3 - 07 AI Agent with Order Lookup Tool",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-agent-trigger",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [180, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "msg-1", "name": "message", "value": "Where is my order 124? Did it ship yet?", "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-user-query",
+      "name": "Simulate Customer Inquiry",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [420, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:3025/api/v1/agent/resolve-inquiry",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"message\": \"{{ $json.message }}\"\n}",
+        "options": {}
+      },
+      "id": "http-agent-endpoint",
+      "name": "Invoke Express AI Agent + Tool Pipeline",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 300]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [[{ "node": "Simulate Customer Inquiry", "type": "main", "index": 0 }]]
+    },
+    "Simulate Customer Inquiry": {
+      "main": [[{ "node": "Invoke Express AI Agent + Tool Pipeline", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

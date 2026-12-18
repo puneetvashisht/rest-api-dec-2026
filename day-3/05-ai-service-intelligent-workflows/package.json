@@ -1,0 +1,16 @@
+{
+  "name": "@nice-training/day3-05-ai-intelligent-workflows",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Day 3 Topic 5: Prompts, JSON output validation, AI Agent tool-calling, and n8n AI workflows",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/ai-workflows.test.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0",
+    "zod": "^3.24.2"
+  }
+}

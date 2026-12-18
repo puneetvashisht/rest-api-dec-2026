@@ -1,0 +1,114 @@
+{
+  "name": "Day 3 - 07b n8n AI Agent with CRM HTTP Tools",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "crm-ai-agent",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-crm-agent",
+      "name": "Webhook: Chat Input",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [160, 260],
+      "webhookId": "nice-crm-ai-agent"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.message }}",
+        "options": {
+          "systemMessage": "You are a CRM Support AI Agent. Use your HTTP tools to look up customers and create, update, or delete support cases. If a tool returns an error (like 404 or 409), explain it clearly and continue helping the user."
+        }
+      },
+      "id": "langchain-agent-1",
+      "name": "AI Agent (CRM Assistant)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [440, 260]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini-demo",
+        "options": { "baseURL": "http://host.docker.internal:4021/v1" }
+      },
+      "id": "openai-chat-model",
+      "name": "OpenAI-Compatible Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1,
+      "position": [300, 480]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Look up a CRM customer by email address. Agent fills email; API key stays inside Connection.",
+        "method": "GET",
+        "url": "http://host.docker.internal:3026/api/v1/crm/customers",
+        "sendQuery": true,
+        "parametersQuery": {
+          "values": [{ "name": "email", "valueProvider": "modelRequired" }]
+        },
+        "sendHeaders": true,
+        "parametersHeaders": {
+          "values": [{ "name": "X-API-Key", "valueProvider": "fieldValue", "value": "nice_capstone_key_123" }]
+        }
+      },
+      "id": "tool-lookup-customer",
+      "name": "Tool: Lookup Customer",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [520, 480]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Create a new CRM support case. Agent fills customerId, subject, description, and priority.",
+        "method": "POST",
+        "url": "http://host.docker.internal:3026/api/v1/crm/cases",
+        "sendHeaders": true,
+        "parametersHeaders": {
+          "values": [{ "name": "X-API-Key", "valueProvider": "fieldValue", "value": "nice_capstone_key_123" }]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"customerId\": {customerId},\n  \"subject\": \"{subject}\",\n  \"description\": \"{description}\",\n  \"priority\": \"{priority}\"\n}"
+      },
+      "id": "tool-create-case",
+      "name": "Tool: Create Case",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [720, 480]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ reply: $json.output }) }}",
+        "options": { "responseCode": 200 }
+      },
+      "id": "respond-crm-agent",
+      "name": "Respond to User",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [740, 260]
+    }
+  ],
+  "connections": {
+    "Webhook: Chat Input": {
+      "main": [[{ "node": "AI Agent (CRM Assistant)", "type": "main", "index": 0 }]]
+    },
+    "OpenAI-Compatible Chat Model": {
+      "ai_languageModel": [[{ "node": "AI Agent (CRM Assistant)", "type": "ai_languageModel", "index": 0 }]]
+    },
+    "Tool: Lookup Customer": {
+      "ai_tool": [[{ "node": "AI Agent (CRM Assistant)", "type": "ai_tool", "index": 0 }]]
+    },
+    "Tool: Create Case": {
+      "ai_tool": [[{ "node": "AI Agent (CRM Assistant)", "type": "ai_tool", "index": 0 }]]
+    },
+    "AI Agent (CRM Assistant)": {
+      "main": [[{ "node": "Respond to User", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}
