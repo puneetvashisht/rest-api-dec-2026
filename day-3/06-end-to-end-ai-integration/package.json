@@ -1,0 +1,18 @@
+{
+  "name": "@nice-training/day3-06-end-to-end-capstone",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Day 3 Topic 6: End-to-End AI Order Resolution Capstone (Express + Auth + Webhooks + n8n + LLM + Guardrails)",
+  "scripts": {
+    "start": "node src/server.js",
+    "demo:e2e": "node scripts/run-e2e-demo.js",
+    "demo:crm": "node scripts/run-crm-capstone.js",
+    "test": "node --test test/e2e-integration.test.js test/crm-capstone.test.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0",
+    "zod": "^3.24.2"
+  }
+}

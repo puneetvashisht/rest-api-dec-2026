@@ -1,0 +1,164 @@
+{
+  "name": "Day 3 - 08 End-to-End AI Order Resolution Capstone",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "capstone-inquiry",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "capstone-webhook",
+      "name": "Webhook: Support Inquiry",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [160, 320],
+      "webhookId": "nice-capstone-inquiry"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict" },
+          "conditions": [
+            {
+              "id": "cap-secret",
+              "leftValue": "={{ $json.headers['x-webhook-secret'] }}",
+              "rightValue": "whsec_capstone_secret",
+              "operator": { "type": "string", "operation": "equals" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "capstone-verify-secret",
+      "name": "Verify Webhook Secret",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [380, 320]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=http://host.docker.internal:3026/api/v1/orders/{{ $json.body.data.orderId }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "X-API-Key", "value": "nice_capstone_key_123" }]
+        },
+        "options": {}
+      },
+      "id": "capstone-get-order",
+      "name": "GET Enrich Order Context",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [620, 220]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:4021/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Content-Type", "value": "application/json" },
+            { "name": "Authorization", "value": "Bearer demo-llm-key" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"gpt-4o-mini-demo\",\n  \"response_format\": { \"type\": \"json_object\" },\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"You are an order resolution AI. Return JSON with keys: category, priority, sentiment, recommendedAction, customerReply.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"Order #{{ $json.data.id }} ($ {{ $json.data.totalAmount }}, status={{ $json.data.status }}). Customer message: {{ $('Webhook: Support Inquiry').item.json.body.data.message }}\"\n    }\n  ]\n}",
+        "options": { "timeout": 4000 }
+      },
+      "id": "capstone-llm",
+      "name": "POST LLM Triage & Draft Reply",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [860, 220],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const order = $('GET Enrich Order Context').first().json.data;\nconst raw = $input.first().json.choices?.[0]?.message?.content || '';\nconst cleaned = raw.replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```$/i, '').trim();\n\nlet decision;\ntry {\n  decision = JSON.parse(cleaned);\n} catch {\n  decision = {\n    category: 'GENERAL_INQUIRY',\n    priority: 'MEDIUM',\n    recommendedAction: 'ESCALATE_HUMAN',\n    customerReply: 'We received your message and routed it to a specialist.'\n  };\n}\n\nlet guardrailApplied = false;\nlet guardrailReason = null;\nif (decision.recommendedAction === 'AUTO_APPROVE_REFUND' && order.totalAmount > 200) {\n  decision.recommendedAction = 'ESCALATE_HUMAN';\n  guardrailApplied = true;\n  guardrailReason = `Order $${order.totalAmount} exceeds $200 auto-refund policy`;\n}\n\nreturn [{\n  json: {\n    inquiryId: $('Webhook: Support Inquiry').first().json.body.data.id,\n    category: decision.category,\n    priority: decision.priority || 'MEDIUM',\n    recommendedAction: decision.recommendedAction,\n    customerReply: decision.customerReply,\n    guardrailApplied,\n    guardrailReason\n  }\n}];"
+      },
+      "id": "capstone-guardrail",
+      "name": "Validate AI + Enforce $200 Guardrail",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1100, 180]
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=http://host.docker.internal:3026/api/v1/support/inquiries/{{ $json.inquiryId }}/resolution",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "X-API-Key", "value": "nice_capstone_key_123" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"category\": \"{{ $json.category }}\",\n  \"priority\": \"{{ $json.priority }}\",\n  \"recommendedAction\": \"{{ $json.recommendedAction }}\",\n  \"customerReply\": \"{{ $json.customerReply }}\",\n  \"guardrailApplied\": {{ $json.guardrailApplied }},\n  \"guardrailReason\": {{ $json.guardrailReason ? JSON.stringify($json.guardrailReason) : 'null' }}\n}",
+        "options": {}
+      },
+      "id": "capstone-callback",
+      "name": "PATCH Persist Resolution in Express",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1340, 180]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": { "responseCode": 200 }
+      },
+      "id": "capstone-respond-ok",
+      "name": "Respond 200 Resolution Complete",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1580, 180]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"error\":\"Unauthorized webhook\"}",
+        "options": { "responseCode": 401 }
+      },
+      "id": "capstone-respond-401",
+      "name": "Respond 401 Unauthorized",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [620, 440]
+    }
+  ],
+  "connections": {
+    "Webhook: Support Inquiry": {
+      "main": [[{ "node": "Verify Webhook Secret", "type": "main", "index": 0 }]]
+    },
+    "Verify Webhook Secret": {
+      "main": [
+        [{ "node": "GET Enrich Order Context", "type": "main", "index": 0 }],
+        [{ "node": "Respond 401 Unauthorized", "type": "main", "index": 0 }]
+      ]
+    },
+    "GET Enrich Order Context": {
+      "main": [[{ "node": "POST LLM Triage & Draft Reply", "type": "main", "index": 0 }]]
+    },
+    "POST LLM Triage & Draft Reply": {
+      "main": [
+        [{ "node": "Validate AI + Enforce $200 Guardrail", "type": "main", "index": 0 }],
+        []
+      ]
+    },
+    "Validate AI + Enforce $200 Guardrail": {
+      "main": [[{ "node": "PATCH Persist Resolution in Express", "type": "main", "index": 0 }]]
+    },
+    "PATCH Persist Resolution in Express": {
+      "main": [[{ "node": "Respond 200 Resolution Complete", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}
